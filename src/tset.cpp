@@ -6,6 +6,7 @@
 // Множество - реализация через битовые поля
 
 #include "tset.h"
+#include <stdexcept>
 
 TSet::TSet(int mp) : BitField(mp) {
   MaxPower = mp;
@@ -28,14 +29,20 @@ int TSet::GetMaxPower(void) const {
 }
 
 int TSet::IsMember(const int Elem) const {
+  if (Elem < 0 || Elem >= MaxPower)
+    return 0;
   return BitField.GetBit(Elem);
 }
 
 void TSet::InsElem(const int Elem) {
+  if (Elem < 0 || Elem >= MaxPower)
+    throw out_of_range("Element index out of range");
   BitField.SetBit(Elem);
 }
 
 void TSet::DelElem(const int Elem) {
+  if (Elem < 0 || Elem >= MaxPower)
+    throw out_of_range("Element index out of range");
   BitField.ClrBit(Elem);
 }
 
@@ -55,25 +62,31 @@ int TSet::operator!=(const TSet &s) const {
 }
 
 TSet TSet::operator+(const TSet &s) {
-  TSet res(*this);
+  int newPower = (MaxPower > s.MaxPower) ? MaxPower : s.MaxPower;
+  TSet res(newPower);
   res.BitField = BitField | s.BitField;
   return res;
 }
 
 TSet TSet::operator+(const int Elem) {
+  if (Elem < 0 || Elem >= MaxPower)
+    throw out_of_range("Element index out of range");
   TSet res(*this);
   res.InsElem(Elem);
   return res;
 }
 
 TSet TSet::operator-(const int Elem) {
+  if (Elem < 0 || Elem >= MaxPower)
+    throw out_of_range("Element index out of range");
   TSet res(*this);
   res.DelElem(Elem);
   return res;
 }
 
 TSet TSet::operator*(const TSet &s) {
-  TSet res(*this);
+  int newPower = (MaxPower > s.MaxPower) ? MaxPower : s.MaxPower;
+  TSet res(newPower);
   res.BitField = BitField & s.BitField;
   return res;
 }

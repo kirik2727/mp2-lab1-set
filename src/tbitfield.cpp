@@ -6,6 +6,7 @@
 // Битовое поле
 
 #include "tbitfield.h"
+#include <stdexcept>
 
 int TBitField::GetMemIndex(const int n) const {
   return n / (8 * sizeof(TELEM));
@@ -16,8 +17,11 @@ TELEM TBitField::GetMemMask(const int n) const {
 }
 
 TBitField::TBitField(int len) {
+  if (len < 0)
+    throw out_of_range("BitField length must be non-negative");
   BitLen = len;
   MemLen = (len + 8 * sizeof(TELEM) - 1) / (8 * sizeof(TELEM));
+  if (MemLen == 0) MemLen = 1; // чтобы pMem был валиден
   pMem = new TELEM[MemLen];
   for (int i = 0; i < MemLen; i++)
     pMem[i] = 0;
@@ -40,19 +44,21 @@ int TBitField::GetLength(void) const {
 }
 
 void TBitField::SetBit(const int n) {
-  if (n >= 0 && n < BitLen)
-    pMem[GetMemIndex(n)] |= GetMemMask(n);
+  if (n < 0 || n >= BitLen)
+    throw out_of_range("Bit index out of range");
+  pMem[GetMemIndex(n)] |= GetMemMask(n);
 }
 
 void TBitField::ClrBit(const int n) {
-  if (n >= 0 && n < BitLen)
-    pMem[GetMemIndex(n)] &= ~GetMemMask(n);
+  if (n < 0 || n >= BitLen)
+    throw out_of_range("Bit index out of range");
+  pMem[GetMemIndex(n)] &= ~GetMemMask(n);
 }
 
 int TBitField::GetBit(const int n) const {
-  if (n >= 0 && n < BitLen)
-    return (pMem[GetMemIndex(n)] & GetMemMask(n)) ? 1 : 0;
-  return 0;
+  if (n < 0 || n >= BitLen)
+    throw out_of_range("Bit index out of range");
+  return (pMem[GetMemIndex(n)] & GetMemMask(n)) ? 1 : 0;
 }
 
 TBitField& TBitField::operator=(const TBitField &bf) {
@@ -85,17 +91,24 @@ TBitField TBitField::operator|(const TBitField &bf) {
     TELEM b = (i < bf.MemLen) ? bf.pMem[i] : 0;
     res.pMem[i] = a | b;
   }
+  // обнулить биты за пределами длины
+  int tail = res.BitLen % (8 * sizeof(TELEM));
+  if (tail != 0)
+    res.pMem[res.MemLen - 1] &= (1u << tail) - 1;
   return res;
 }
 
 TBitField TBitField::operator&(const TBitField &bf) {
-  int len = (BitLen < bf.BitLen) ? BitLen : bf.BitLen;
+  int len = (BitLen > bf.BitLen) ? BitLen : bf.BitLen;
   TBitField res(len);
   for (int i = 0; i < res.MemLen; i++) {
     TELEM a = (i < MemLen) ? pMem[i] : 0;
     TELEM b = (i < bf.MemLen) ? bf.pMem[i] : 0;
     res.pMem[i] = a & b;
   }
+  int tail = res.BitLen % (8 * sizeof(TELEM));
+  if (tail != 0)
+    res.pMem[res.MemLen - 1] &= (1u << tail) - 1;
   return res;
 }
 
